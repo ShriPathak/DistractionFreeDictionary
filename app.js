@@ -136,13 +136,13 @@ async function search() {
     } else if (typed) {
       for (const r of await lookupEnglish(typed)) {
         if (r.word !== typed) nodes.push(el('h2', r.word));
+        for (const [pos, meaning] of r.en) nodes.push(line(pos, meaning));
         const byPos = new Map();
         for (const [pos, meaning] of r.hi) byPos.set(pos, [...(byPos.get(pos) || []), meaning]);
         for (const [pos, list] of byPos) {
           const words = new Set(list.flatMap(m => m.split(/,\s*(?![^()]*\))/)));
           nodes.push(line(pos, [...words].join(', '), 'hi'));
         }
-        for (const [pos, meaning] of r.en) nodes.push(line(pos, meaning));
       }
     }
     if (typed && !nodes.length) nodes.push(el('p', 'No meaning found', 'none'));

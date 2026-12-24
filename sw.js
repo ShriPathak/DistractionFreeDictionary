@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 'dictionary-v3';
+const VERSION = 'dictionary-v4';
 const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'data/files.json'];
 
 self.addEventListener('install', event => {

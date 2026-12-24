@@ -111,11 +111,17 @@ function el(tag, text, cls) {
   if (cls) node.className = cls;
   return node;
 }
-function line(pos, text, cls) {
-  const p = el('p', '', cls);
-  if (pos) p.append(el('i', pos));
-  p.append(text);
-  return p;
+function group(senses) {
+  const byPos = new Map();
+  for (const [pos, meaning] of senses) byPos.set(pos, [...(byPos.get(pos) || []), meaning]);
+  return byPos;
+}
+// Long words get smaller type so the whole word stays on screen.
+function fit() {
+  q.style.fontSize = '';
+  const room = q.clientWidth - 24; // the clear button
+  if (q.scrollWidth <= room) return;
+  q.style.fontSize = `${Math.max(22, Math.floor(40 * room / q.scrollWidth))}px`;
 }
 let turn = 0;
 async function search() {
@@ -129,19 +135,26 @@ async function search() {
       if (r) {
         if (r.word !== hindiKey(typed)) nodes.push(el('h2', r.word));
         for (const [word, pos, gloss] of r.senses) {
-          nodes.push(el('h2', word));
-          if (gloss) nodes.push(line(pos, gloss));
+          const entry = el('div', '', 'entry');
+          entry.append(el('b', word));
+          if (gloss) entry.append(el('i', pos), el('p', gloss));
+          nodes.push(entry);
         }
       }
     } else if (typed) {
       for (const r of await lookupEnglish(typed)) {
         if (r.word !== typed) nodes.push(el('h2', r.word));
-        for (const [pos, meaning] of r.en) nodes.push(line(pos, meaning));
-        const byPos = new Map();
-        for (const [pos, meaning] of r.hi) byPos.set(pos, [...(byPos.get(pos) || []), meaning]);
-        for (const [pos, list] of byPos) {
+        for (const [pos, list] of group(r.en)) {
+          const senses = el('ol');
+          senses.append(...list.map(meaning => el('li', meaning)));
+          nodes.push(el('h3', pos), senses);
+        }
+        if (r.en.length && r.hi.length) nodes.push(el('hr'));
+        for (const [pos, list] of group(r.hi)) {
           const words = new Set(list.flatMap(m => m.split(/,\s*(?![^()]*\))/)));
-          nodes.push(line(pos, [...words].join(', '), 'hi'));
+          const block = el('p', '', 'hi');
+          block.append(el('i', pos), [...words].join(', '));
+          nodes.push(block);
         }
       }
     }
@@ -155,6 +168,7 @@ async function search() {
 
 let timer;
 q.addEventListener('input', () => {
+  fit();
   clearTimeout(timer);
   if (!q.value.trim()) { turn++; out.replaceChildren(); return; }
   timer = setTimeout(search, 600);
@@ -166,6 +180,8 @@ q.addEventListener('keydown', e => {
   search();
   q.blur(); // put the keyboard away so the meaning has the screen
 });
+// On an empty page a tap anywhere opens the keyboard.
+document.addEventListener('click', e => { if (!q.value && e.target !== q) q.focus(); });
 // Tapping the box again selects the old word, so the next one can be typed straight over it.
 q.addEventListener('focus', () => setTimeout(() => q.select(), 0));
 

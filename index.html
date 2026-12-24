@@ -8,35 +8,45 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dictionary">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#fbf8f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f1e5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12100d" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{color-scheme:light dark;--bg:#fbf8f2;--ink:#1d1b18;--soft:#8b857b;--line:#ddd6c8}
-@media (prefers-color-scheme:dark){:root{--bg:#111;--ink:#e8e4db;--soft:#8d887e;--line:#333}}
+:root{color-scheme:light dark;--bg:#f7f1e5;--ink:#27221b;--soft:#8a7f6b;--line:#d9cfbb}
+@media (prefers-color-scheme:dark){:root{--bg:#12100d;--ink:#cfc6b4;--soft:#8a806f;--line:#37322a}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
-body{font:18px/1.5 ui-serif,"New York",Georgia,serif;
- padding:calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 22px)
- calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 22px);
- max-width:640px;margin:0 auto}
-input{width:100%;font:30px/1.3 ui-serif,"New York",Georgia,serif;color:var(--ink);background:none;
- border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;outline:0;-webkit-appearance:none}
-input::-webkit-search-cancel-button{-webkit-appearance:none;width:18px;height:18px;
+body{font:18px/1.55 ui-serif,"New York",Georgia,serif;
+ padding:calc(env(safe-area-inset-top) + 28px) calc(env(safe-area-inset-right) + 32px)
+ calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 32px);
+ max-width:640px;min-height:100vh;margin:0 auto;cursor:pointer}
+input{display:block;width:100%;height:50px;font:40px/50px ui-serif,"New York",Georgia,serif;color:var(--ink);
+ background:none;border:0;border-radius:0;padding:0;outline:0;-webkit-appearance:none}
+/* iOS shows no cursor until the screen is tapped, so draw one on the empty page */
+input:placeholder-shown:not(:focus){background:linear-gradient(var(--soft),var(--soft)) left center/2px 40px no-repeat}
+input::-webkit-search-cancel-button{-webkit-appearance:none;width:18px;height:18px;opacity:.6;
  background:linear-gradient(45deg,transparent 45%,var(--soft) 45% 55%,transparent 55%),
  linear-gradient(-45deg,transparent 45%,var(--soft) 45% 55%,transparent 55%)}
-#out{margin-top:20px;overflow-wrap:break-word}
-h2{font-size:22px;font-weight:600;margin:22px 0 4px}
-p{margin:0 0 12px}
-i{color:var(--soft);font-size:15px;margin-right:8px}
-.hi{font-size:22px;line-height:1.6}
+#out{margin-top:16px;overflow-wrap:break-word}
+h2{font-size:26px;font-weight:600;line-height:1.3;margin:22px 0 4px}
+h3,i{color:var(--soft);font-size:15px;font-weight:400;font-style:italic}
+h3{margin:18px 0 6px}
+ol{list-style:none;counter-reset:sense}
+li{counter-increment:sense;position:relative;margin-bottom:10px}
+li::before{content:counter(sense);position:absolute;right:calc(100% + 9px);top:2px;font-size:12px;color:var(--soft)}
+li:only-child::before{content:none}
+hr{border:0;border-top:1px solid var(--line);width:36px;margin:28px auto 22px}
+.hi{font-size:23px;line-height:1.75;margin-bottom:8px}
+.hi i{display:block;line-height:1.5}
+.entry{margin-bottom:18px}
+.entry b{font-size:22px;font-weight:600;margin-right:10px}
 .none{color:var(--soft)}
 </style>
 </head>
 <body>
-<input id="q" type="search" aria-label="Word" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" autofocus>
+<input id="q" type="search" placeholder=" " aria-label="Word" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" autofocus>
 <main id="out" aria-live="polite"></main>
 <script src="app.js"></script>
 </body>

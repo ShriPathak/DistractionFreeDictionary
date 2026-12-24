@@ -1,0 +1,17 @@
+Dictionary data used by this app (entries were selected, shortened and reformatted):
+
+- WordNet 3.1, Copyright Princeton University. https://wordnet.princeton.edu/license-and-commercial-use
+- @langle/en-defs and @langle/en-hi, from English Wiktionary contributors and Wikidata,
+  CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . The Hindi and definition
+  data here are shared under the same licence. Some Hindi meanings in en-hi were written by AI.
+  https://github.com/stkhat/langle
+- Webster's Unabridged Dictionary (1913), public domain.
+- Irregular word forms from wink-lexicon (MIT).
+
+Further sources credited by the two @langle packages: Universal Dependencies English Web
+Treebank (The Board of Trustees of The Leland Stanford Junior University and contributors,
+CC BY-SA 4.0), used for part-of-speech order; FrequencyWords by Hermit Dave (CC BY-SA 4.0),
+used for Hindi word order; Wikidata (CC0).
+Original entries: https://en.wiktionary.org (authors are listed in each page's history).
+Licence notices for WordNet and wink-lexicon are in the two LICENSE files beside this one.
+The files in data/ that include CC BY-SA material are offered under CC BY-SA 4.0.

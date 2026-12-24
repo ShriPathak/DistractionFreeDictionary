@@ -7,6 +7,8 @@ Dictionary data used by this app (entries were selected, shortened and reformatt
   https://github.com/stkhat/langle
 - Webster's Unabridged Dictionary (1913), public domain.
 - Irregular word forms from wink-lexicon (MIT).
+- Order of the spelling suggestions from wordfreq by Robyn Speer (data CC BY-SA 4.0).
+  https://github.com/rspeer/wordfreq
 
 Further sources credited by the two @langle packages: Universal Dependencies English Web
 Treebank (The Board of Trustees of The Leland Stanford Junior University and contributors,

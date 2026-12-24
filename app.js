@@ -104,6 +104,101 @@ async function lookupHindi(text) {
   return null;
 }
 
+/* ---- spelling help ---- */
+const HOW_MANY = 4;
+async function wordList(lang) {
+  const list = await load(`words-${lang}`);
+  return Array.isArray(list) ? list : [];
+}
+function completions(list, typed) {
+  const found = [];
+  for (const w of list) { // most common first
+    if (w !== typed && w.startsWith(typed) && found.push(w) === HOW_MANY) break;
+  }
+  return found;
+}
+// Letters that are easy to confuse cost less to swap than unrelated ones.
+const ALIKE = ['aeiouy', 'ckqs', 'sz', 'gj', 'fv', 'िी', 'ुू', 'ेै', 'ोौ', 'अआ', 'इई', 'उऊ', 'एऐ', 'ओऔ',
+  'शषस', 'नणंँ', 'बव', 'टत', 'ठथ', 'डद', 'ढध', 'रृ'];
+const alike = (a, b) => ALIKE.some(g => g.includes(a) && g.includes(b));
+// A doubled or silent letter, or a missing vowel sign, is a small mistake.
+function slip(s, i) {
+  const c = s[i], next = s[i + 1];
+  const silent = c === s[i - 1] || 'h\u0902\u094d\u093e'.includes(c)
+    || (i === 0 && ((c === 'k' && next === 'n') || (c === 'w' && next === 'r')));
+  return silent ? 0.6 : 1;
+}
+function distance(a, b, limit) {
+  let two = [], one = [0];
+  for (let j = 1; j <= b.length; j++) one[j] = one[j - 1] + slip(b, j - 1);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [one[0] + slip(a, i - 1)];
+    let best = row[0];
+    for (let j = 1; j <= b.length; j++) {
+      const x = a[i - 1], y = b[j - 1];
+      let d = Math.min(one[j] + slip(a, i - 1), row[j - 1] + slip(b, j - 1),
+        one[j - 1] + (x === y ? 0 : alike(x, y) ? 0.6 : 1));
+      if (i > 1 && j > 1 && x === b[j - 2] && a[i - 2] === y && x !== y) d = Math.min(d, two[j - 2] + 0.7);
+      row[j] = d;
+      best = Math.min(best, d);
+    }
+    if (best > limit) return Infinity;
+    two = one;
+    one = row;
+  }
+  return one[b.length];
+}
+// Which letters a word uses: a cheap way to skip words that cannot be close.
+function letters(w) {
+  let bits = 0;
+  for (let i = 0; i < w.length; i++) bits |= 1 << (w.charCodeAt(i) % 32);
+  return bits;
+}
+function differ(x) {
+  let n = 0;
+  while (x) { x &= x - 1; n++; }
+  return n;
+}
+// The half r (as in आशीर्वाद) counts as one letter, so putting it in the wrong place stays a near miss.
+const fold = w => w.replace(/\u0930\u094d/g, '\u0001');
+const COMMON = 50000; // search everyday words first, the rest only if none of those is near
+function closest(list, typed) {
+  if (typed.length < 3) return [];
+  const limit = typed.length < 5 ? 1 : typed.length < 8 ? 1.7 : 2.3;
+  const want = fold(typed);
+  const has = letters(want);
+  const found = [];
+  for (let rank = 0; rank < list.length; rank++) {
+    if (rank === COMMON && found.length) break;
+    const w = list[rank];
+    if (w === typed || Math.abs(w.length - typed.length) > 3) continue;
+    const other = fold(w);
+    if (differ(has ^ letters(other)) > limit * 2 + 1) continue;
+    const d = distance(want, other, limit);
+    if (d > limit) continue;
+    // nearer words first, then everyday ones; first letters are rarely wrong
+    const first = w[0] === typed[0] || slip(w, 0) < 1 ? 0 : 0.5;
+    found.push([d + Math.log10(rank + 10) * 0.25 + first, w]);
+  }
+  return found.sort((a, b) => a[0] - b[0]).slice(0, HOW_MANY).map(f => f[1]);
+}
+async function spelling(typed, fix) {
+  const hi = /[\u0900-\u097f]/.test(typed);
+  const word = hi ? hindiKey(typed) : typed;
+  if (word.length < 2) return [];
+  const list = await wordList(hi ? 'hi' : 'en');
+  let words = completions(list, word);
+  let label = '';
+  if (!words.length && fix) {
+    words = closest(list, word);
+    label = 'Did you mean';
+  }
+  if (!words.length) return [];
+  const nodes = words.map(w => el('button', w, 'guess'));
+  if (label) nodes.unshift(el('h3', label));
+  return nodes;
+}
+
 /* ---- screen ---- */
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -124,10 +219,18 @@ function fit() {
   q.style.fontSize = `${Math.max(22, Math.floor(40 * room / q.scrollWidth))}px`;
 }
 let turn = 0;
+const typedWord = () => q.value.replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
+  .replace(/^[\s"“”'.,;:!?()\[\]-]+|[\s"“”'.,;:!?()\[\]-]+$/g, '').toLowerCase();
+async function suggest() {
+  const mine = ++turn;
+  let nodes = [];
+  try { nodes = await spelling(typedWord(), false); } catch (e) { /* search() reports it */ }
+  // nothing to offer yet: leave the screen as it is until the search runs
+  if (mine === turn && nodes.length) out.replaceChildren(...nodes);
+}
 async function search() {
   const mine = ++turn;
-  const typed = q.value.replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
-    .replace(/^[\s"“”'.,;:!?()\[\]-]+|[\s"“”'.,;:!?()\[\]-]+$/g, '').toLowerCase();
+  const typed = typedWord();
   const nodes = [];
   try {
     if (/[\u0900-\u097f]/.test(typed)) {
@@ -158,6 +261,7 @@ async function search() {
         }
       }
     }
+    if (typed && !nodes.length) nodes.push(...await spelling(typed, true));
     if (typed && !nodes.length) nodes.push(el('p', 'No meaning found', 'none'));
   } catch (e) {
     nodes.length = 0;
@@ -167,18 +271,33 @@ async function search() {
 }
 
 let timer;
+let quick;
 q.addEventListener('input', () => {
   fit();
   clearTimeout(timer);
+  clearTimeout(quick);
   if (!q.value.trim()) { turn++; out.replaceChildren(); return; }
-  timer = setTimeout(search, 600);
+  quick = setTimeout(suggest, 120);
+  timer = setTimeout(search, 900);
 });
 q.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   e.preventDefault();
   clearTimeout(timer);
+  clearTimeout(quick);
   search();
   q.blur(); // put the keyboard away so the meaning has the screen
+});
+// Picking a suggested word fills it in and shows its meaning.
+out.addEventListener('pointerdown', e => { if (e.target.matches('.guess')) e.preventDefault(); });
+out.addEventListener('click', e => {
+  if (!e.target.matches('.guess')) return;
+  clearTimeout(timer);
+  clearTimeout(quick);
+  q.value = e.target.textContent;
+  fit();
+  search();
+  q.blur();
 });
 // On an empty page a tap anywhere opens the keyboard.
 document.addEventListener('click', e => { if (!q.value && e.target !== q) q.focus(); });
